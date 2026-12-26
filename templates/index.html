@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YoSaver</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Jost:wght@300;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10201d;--deep:#091412;--red:#d91f32;--mint:#a9d3c2;--text:#eef3ef}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(115deg,var(--deep) 45%,var(--bg));color:var(--text);font:300 17px/1.6 Jost,sans-serif;min-height:100vh}
+nav,main{max-width:860px;margin:auto;padding:18px 20px}nav{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff33}
+a{color:var(--text);text-decoration:none}
+h1{font:700 clamp(3rem,13vw,7rem)/.95 'Bodoni Moda',serif;margin:30px 0 16px;border-left:14px solid var(--red);padding-left:18px}
+h1 span{display:block;color:var(--red)}h1 small{display:block;font-size:.62em;color:var(--mint)}
+textarea,input,select{width:100%;background:#0006;color:var(--text);border:1px solid #a9d3c255;padding:12px;font:inherit}
+option{background:var(--deep)}
+button{background:none;color:var(--text);border:1px solid var(--text);border-radius:40px;padding:11px 30px;font:500 1rem Jost,sans-serif;margin:14px 0;cursor:pointer}
+button:hover,button:focus-visible{background:var(--red);border-color:var(--red)}button:disabled{opacity:.4}
+article{border-top:2px solid var(--red);margin-top:28px}pre{background:#0c0c0c;padding:14px;overflow:auto;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}[hidden]{display:none}
+dialog{background:var(--bg);color:var(--text);border:1px solid var(--mint);max-width:420px}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes slide{from{opacity:0;transform:translateX(-40px)}}
+@keyframes grow{from{clip-path:inset(0 0 100% 0)}}
+@keyframes pulse{50%{opacity:.35}}
+h1{animation:grow .7s ease-out}h1 span,h1 small{animation:slide .8s .2s both}h1 small{animation-delay:.4s}
+main>p,#ask,#go{animation:rise .7s .5s both}article,#opts,dialog[open]{animation:rise .5s both}
+button{transition:background .25s,transform .15s}button:active{transform:scale(.95)}
+textarea,input{transition:border-color .25s,box-shadow .25s}textarea:focus,input:focus{border-color:var(--mint);box-shadow:0 0 18px #a9d3c244}
+#go:disabled{animation:pulse 1.2s infinite}
+footer{max-width:860px;margin:40px auto 0;padding:24px 20px;border-top:1px solid #ffffff33}
+.insta{display:inline-block;border:1px solid var(--mint);border-radius:40px;padding:11px 26px;font-weight:500;animation:glow 5s infinite}
+@keyframes glow{0%,70%,100%{box-shadow:none}85%{box-shadow:0 0 22px 6px #d91f32;border-color:var(--red)}}
+.spark{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:9}
+main>*,footer{transition:opacity .35s ease-in-out}
+body.stage main>:not(#ask):not(#go),body.stage footer{opacity:.35}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<nav><a href="/"><b>YoSaver</b></a><a href="#ask">Ask</a></nav>
+<main>
+<h1><span>SOLVE</span><small>DIFFERENTLY</small></h1>
+<p>Paste your experiment questions. Get the C++ code, its real output and a ready PDF.</p>
+<textarea id="ask" rows="6" placeholder="Paste or write your questions. Leave a blank line between two questions."></textarea>
+<button id="go">Generate answers</button><p id="msg" role="status"></p>
+<div id="results"></div>
+<section id="opts" hidden>
+<h2>Set up your PDF</h2>
+<div class="grid">
+<label>Paper size<select id="paper"><option>A4</option><option>Letter</option><option>Legal</option></select></label>
+<label>Margin (mm)<input id="margin" type="number" value="12.7" min="5" max="40" step="0.1"></label>
+<label>Text size<input id="font" type="number" value="13" min="9" max="18"></label>
+<label>Output window name<input id="title" value="C:\Users\Student\YoSaver"></label>
+</div>
+<button id="unlock">Verify to unlock</button> <button id="dl" disabled>Download PDF</button>
+
+</section>
+<dialog id="gate"><form id="idform">
+<h3>Unlock your PDF</h3>
+<p><a href="https://www.instagram.com/bigsparrow.in/" target="_blank" rel="noopener"><u>Follow @bigsparrow.in on Instagram</u></a></p>
+<label>Photo of your college ID card<input type="file" name="card" accept="image/*" required></label>
+<p>Your card is checked by an AI service and saved where the site admin can view it. Cover any Aadhaar or phone number first.</p>
+<label><input type="checkbox" name="consent" value="yes" required style="width:auto"> I agree.</label>
+<p id="iderr" role="alert"></p>
+<button id="send">Upload and download</button> <button type="button" id="cancel">Cancel</button>
+</form></dialog>
+</main>
+<footer>
+<p><b>About Dev:</b> Raghvendra (BCA Student)<br><b>AKA:</b> Big Sparrow</p>
+<a class="insta" href="https://www.instagram.com/bigsparrow.in/" target="_blank" rel="noopener">Follow on Instagram</a>
+</footer>
+<script nonce="{{ nonce }}">
+const $=id=>document.getElementById(id);let ids=[],ok=false;
+$('go').onclick=async()=>{
+  const qs=$('ask').value.split(/\n\s*\n|\n(?=\s*Q\s*\d)/i).map(q=>q.trim()).filter(Boolean);
+  if(!qs.length){$('msg').textContent='Write a question first.';return}
+  $('go').disabled=true;ids=[];$('results').innerHTML='';$('opts').hidden=true;
+  let failed=[];
+  for(const [i,raw] of qs.entries()){
+    const m=raw.match(/^(?:Q(?:uestion)?\s*\.?\s*(\d+)\s*[.):-]?|(\d+)[.)])\s*/i);
+    const num=m?m[1]||m[2]:String(i+1),q=m?raw.slice(m[0].length):raw;
+    $('msg').textContent=`Solving question ${i+1} of ${qs.length}…`;
+    try{
+      const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,num})});
+      const d=await r.json();if(!r.ok)throw Error(d.error);
+      ids.push(d.id);setOk(d.approved);
+      const a=document.createElement('article');
+      for(const [tag,t] of [['h3',`Q${num}. ${q}`],['pre',d.code],['pre',d.output]]){const e=document.createElement(tag);e.textContent=t;a.append(e)}
+      $('results').append(a);
+    }catch(e){failed.push(i+1)}
+  }
+  $('msg').textContent=failed.length?`Could not solve question ${failed.join(', ')}. Try again.`:'Done. Check the code, then download.';
+  $('opts').hidden=!ids.length;$('go').disabled=false;
+};
+async function download(){
+  const body={ids};for(const k of ['paper','margin','font','title'])body[k]=$(k).value;
+  const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){$('msg').textContent='Download failed. Try again.';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='YoSaver.pdf';a.click();
+}
+function setOk(v){ok=v;$('dl').disabled=!v;$('unlock').hidden=v}
+$('dl').onclick=download;
+$('unlock').onclick=()=>$('gate').showModal();
+$('cancel').onclick=()=>$('gate').close();
+async function shrink(fd){
+  try{const im=await createImageBitmap(fd.get('card')),s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    fd.set('card',await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),'card.jpg')}catch(e){}
+  return fd;
+}
+$('idform').onsubmit=async e=>{
+  e.preventDefault();$('send').disabled=true;$('iderr').textContent='Checking your card…';
+  const r=await fetch('/api/id',{method:'POST',body:await shrink(new FormData(e.target))});
+  $('send').disabled=false;
+  if(!r.ok){const d=await r.json().catch(()=>({}));$('iderr').textContent=d.error||'Upload failed. Use an image under 4 MB.';return}
+  $('iderr').textContent='';$('gate').close();setOk(true);download();
+};
+
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const move=(el,frames,ms,easing='ease-in-out',delay=0)=>calm||el.animate(frames,{duration:ms,easing,delay,fill:'backwards'});
+const T=(x,y=x)=>({transform:`scale(${x},${y})`});
+// Anticipation, squash and stretch, follow-through
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button,.insta');if(!b||b.disabled||calm)return;
+  move(b,[T(1),T(.9),T(1.18,.8),T(.9,1.15),T(1.05,.96),T(1)],420);
+  // Arcs and secondary action: sparks rise, then fall
+  for(let n=0;n<8;n++){
+    const s=document.createElement('i');s.className='spark';
+    s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:var(${n%2?'--red':'--mint'})`;
+    (b.closest('dialog')||document.body).append(s);
+    const x=(n-3.5)*22,y=40+Math.random()*40;
+    s.animate([{transform:'none'},{transform:`translate(${x*.6}px,${-y}px)`,offset:.45},{transform:`translate(${x}px,${y/2}px) scale(0)`}],{duration:600,easing:'cubic-bezier(.3,.6,.6,1)'}).onfinish=()=>s.remove();
+  }
+});
+// Staging: dim everything except the question box
+$('ask').onfocus=()=>document.body.classList.add('stage');
+$('ask').onblur=()=>setTimeout(()=>document.body.classList.remove('stage'),150);
+// Pose to pose, slow in and slow out
+move(document.querySelector('nav'),[{transform:'translateY(-100%)'},{transform:'translateY(8px)',offset:.7},{transform:'none'}],600);
+move(document.querySelector('h1'),[{borderLeftWidth:'0px'},{borderLeftWidth:'30px',offset:.6},{borderLeftWidth:'14px'}],800,'ease-in-out',600);
+// Snappy timing: new answers pop in
+new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(a=>{
+  move(a,[{opacity:0,transform:'translateY(40px) scale(.94)'},{opacity:1,transform:'translateY(-6px) scale(1.02)',offset:.7},{opacity:1,transform:'none'}],320,'cubic-bezier(.2,.9,.3,1)');
+}))).observe($('results'),{childList:true});
+// Exaggerated feedback: shake on errors, big bounce on success
+const x=v=>({transform:`translateX(${v}px)`});
+for(const id of ['msg','iderr'])new MutationObserver(()=>{
+  const el=$(id),t=el.textContent;
+  if(/could not|failed|first|not a/i.test(t))move(el,[x(0),x(-22),x(20),x(-14),x(9),x(0)],450);
+  else if(t.startsWith('Done')){move(el,[T(1),T(1.25),T(.95),T(1)],450);move($('unlock').hidden?$('dl'):$('unlock'),[T(1),T(1.3,.75),T(.85,1.2),T(1)],600,'ease-in-out',200)}
+}).observe($(id),{childList:true});
+</script></html>
